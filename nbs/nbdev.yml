@@ -2,8 +2,8 @@ project:
   output-dir: _docs
 
 website:
-  title: "slg_nimrod"
+  title: "Nimrod"
   site-url: "https://slegroux.github.io/nimrod"
-  description: "minimal deep learning framework"
+  description: "Minimal PyTorch deep learning framework for speech, audio, image and language model experiments"
   repo-branch: main
   repo-url: "https://github.com/slegroux/nimrod"

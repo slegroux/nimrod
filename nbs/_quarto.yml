@@ -6,10 +6,11 @@ format:
     theme: cosmo
     css: styles.css
     toc: true
+    canonical-url: true
 
 website:
   title: "Nimrod"
-  description: "A minimal deep learning framework"
+  description: "Minimal PyTorch deep learning framework for speech, audio, image and language model experiments"
   repo-url: "https://github.com/slegroux/nimrod"
   repo-branch: main
   site-url: "https://slegroux.github.io/nimrod"
