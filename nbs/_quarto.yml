@@ -21,6 +21,8 @@ website:
     search: true
   sidebar:
     style: docked
+  page-footer:
+    center: 'Nimrod, by <a href="https://slegroux.github.io/sisyphe/">Sisyphe</a>'
 
 
 metadata-files: [nbdev.yml, sidebar.yml]
