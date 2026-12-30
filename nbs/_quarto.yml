@@ -7,6 +7,93 @@ format:
     css: styles.css
     toc: true
     canonical-url: true
+    include-in-header:
+      - text: |
+          <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "SoftwareSourceCode",
+            "name": "Nimrod",
+            "description": "Minimal PyTorch deep learning framework for speech, audio, image and language model experiments",
+            "url": "https://slegroux.github.io/nimrod/",
+            "codeRepository": "https://github.com/slegroux/nimrod",
+            "programmingLanguage": "Python",
+            "author": {
+              "@type": "Organization",
+              "@id": "https://slegroux.github.io/sisyphe/#org",
+              "name": "Sisyphe",
+              "url": "https://slegroux.github.io/sisyphe/"
+            }
+          }
+          </script>
+      - text: |
+          <!-- Google Analytics 4 (G-5085ZZWCCV): one property for all my sites, told apart by content_group.
+               Counting is on unless the visitor turns it off, here or on Sisyphe, or their browser sends
+               Global Privacy Control. Nothing is loaded from Google when it is off, or away
+               from the published address. -->
+          <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          (function () {
+            var off = "ga-disable-G-5085ZZWCCV", live = location.hostname === "slegroux.github.io", key = "analytics-choice", choice = null;
+            try { choice = localStorage.getItem(key); } catch (e) {}
+            var refused = navigator.globalPrivacyControl || /cookie_consent_level=[^;]*tracking%22%3Afalse/.test(document.cookie);
+            function allowed() { return live && choice !== "off" && (choice === "on" || !refused); }
+            function start() {
+              window[off] = !allowed();
+              if (window[off] || document.getElementById("ga-script")) return;
+              var s = document.createElement("script");
+              s.id = "ga-script"; s.async = true;
+              s.src = "https://www.googletagmanager.com/gtag/js?id=G-5085ZZWCCV";
+              document.head.appendChild(s);
+              gtag("js", new Date());
+              gtag("config", "G-5085ZZWCCV", { content_group: "Nimrod" });
+            }
+            start();
+          
+            function choose(value) {
+              choice = value;
+              try { localStorage.setItem(key, value); } catch (e) {}
+              start();
+              if (value === "off") document.cookie.split(/; */).forEach(function (c) {
+                if (!/^_ga/.test(c)) return;
+                ["", "; domain=" + location.hostname, "; domain=" + location.hostname.split(".").slice(1).join(".")].forEach(function (d) {
+                  document.cookie = c.split("=")[0] + "=; Max-Age=0; path=/" + d;
+                });
+              });
+            }
+            function notice() {
+              if (document.getElementById("ga-notice")) return;
+              var box = document.createElement("div");
+              box.id = "ga-notice";
+              box.setAttribute("role", "region");
+              box.setAttribute("aria-label", "Analytics cookies");
+              box.innerHTML = '<p>This site counts visits with Google Analytics, which uses cookies.</p><button type="button" data-v="on">OK</button><button type="button" data-v="off">Turn off</button>';
+              box.onclick = function (e) {
+                var v = e.target.getAttribute("data-v");
+                if (v) { box.remove(); choose(v); }
+              };
+              document.body.appendChild(box);
+            }
+            document.addEventListener("DOMContentLoaded", function () {
+              var foot = document.querySelector("footer .nav-footer-center") || document.querySelector("footer .wrap") || document.querySelector("footer") || document.body;
+              var again = document.createElement("button");
+              again.type = "button";
+              again.id = "ga-again";
+              again.textContent = "Cookie preferences";
+              again.onclick = notice;
+              foot.appendChild(again);
+              if (!choice && !refused) notice();
+            });
+          })();
+          </script>
+          <style>
+          #ga-notice{position:fixed;z-index:2000;left:16px;bottom:16px;max-width:min(420px,calc(100vw - 32px));display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px;border-radius:10px;background:#fff;color:#1a1a1a;border:1px solid #767676;font:15px/1.45 system-ui,sans-serif}
+          #ga-notice p{margin:0 0 4px;flex:1 0 100%;font:inherit;color:inherit}
+          #ga-notice button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid #767676;background:#fff;color:#1a1a1a;font:inherit;cursor:pointer}
+          #ga-again{background:none;border:0;padding:0 0 0 8px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+          @media print{#ga-notice,#ga-again{display:none}}
+          </style>
 
 website:
   title: "Nimrod"
