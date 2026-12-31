@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 
-streamlit run st_app.py
+cd "$(dirname "$0")" && streamlit run st_app.py

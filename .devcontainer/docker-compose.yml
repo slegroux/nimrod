@@ -1,12 +1,15 @@
-version:  '3'
+# JUPYTER_TOKEN=<secret> docker compose up
 services:
   jupyterlab:
-    image: nimrod-test
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    image: nimrod
     volumes:
-      - /Users/syl20/Data:/home/data
+      - ..:/app
     ports:
       - 8888:8888
     container_name: nimrod_jupyter
-    env_file:
-      - env-file
-    command: ./command.sh
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?set JUPYTER_TOKEN to a secret token}
+    command: .devcontainer/start_jupyterlab.sh

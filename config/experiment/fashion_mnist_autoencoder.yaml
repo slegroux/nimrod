@@ -1,0 +1,24 @@
+# @package _global_
+
+# python train.py experiment=fashion_mnist_autoencoder
+
+defaults:
+  - override /data: image/fashion_mnist_autoencoder
+  - override /model: image/autoencoderx
+  - _self_
+
+project: "fashion-mnist-autoencoder"
+tags: ["fashion_mnist", "autoencoder", "dev"]
+train: True
+test: True
+
+data:
+  data_dir: ${paths.data_dir}image
+  batch_size: 128
+
+model:
+  nnet:
+    n_features: [1, 16, 32, 32, 16] # 1x32x32 image -> 16x4x4 code -> 1x32x32
+
+trainer:
+  max_epochs: 5

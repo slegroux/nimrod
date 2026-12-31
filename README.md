@@ -69,8 +69,8 @@ You can also use docker-compose to define services and volumes
 
 ``` bash
 cd .devcontainer
-docker-compose up
-docker-compose down
+JUPYTER_TOKEN=choose-a-secret docker compose up
+docker compose down
 ```
 
 ## Develop
@@ -91,9 +91,12 @@ python train.py --multirun experiment=mnist_mlp model.nnet.n_h=16,64,256 logger=
 
 ### st webapp
 
-Run a simple digit recognizer webapp with GUI
+Run a simple digit recognizer webapp with GUI. It uses the latest MNIST
+model you trained:
 
 ``` bash
+pip install streamlit
+python train.py experiment=mnist_mlp scheduler.max_lr=0.01 logger=csv '~logger.wandb'
 cd server
 ./run_st_app.sh
 ```

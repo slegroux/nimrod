@@ -2,14 +2,14 @@ program: train.py
 method: bayes
 metric:
   goal: maximize
-  name: test/accuracy
+  name: val/acc_best
 parameters:
-  model:
-    lr: [1e-3, 1e-2]
+  scheduler.max_lr: # OneCycleLR sets the learning rate
+    min: 0.001
+    max: 0.01
 
 command:
   - ${env}
   - python
   - ${program}
   - ${args_no_hyphens}
-  - wandb.setup.entity=slegroux

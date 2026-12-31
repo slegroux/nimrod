@@ -1,74 +1,19 @@
 #!/usr/bin/env python
-import lightning as L
-from lightning.pytorch.tuner import Tuner
-from omegaconf import DictConfig, OmegaConf
-import hydra
-from hydra.utils import instantiate
-import wandb
+"""Train a neural language model on Tiny Shakespeare.
 
-@hydra.main(version_base="1.3",config_path="config", config_name="train.yaml")
-def main(cfg: DictConfig) -> dict:
+Runs the main train.py from the repository root with the `tinyshakespeare_nnlm` experiment. Extra arguments
+are passed on as Hydra overrides, e.g.: python train.py trainer.max_epochs=2 logger=csv
+"""
+import os
+import sys
+from pathlib import Path
 
-    # HPARAMS
-    # print(OmegaConf.to_yaml(cfg))
-    # convert hp to dict for logging & saving
-    hp = OmegaConf.to_container(cfg, resolve=True, throw_on_missing=True)
-
-    # SEED
-    L.seed_everything(cfg.seed, workers=True)
-
-    # MODEL
-    model = instantiate(cfg.model)
-
-    # DATA
-    datamodule = instantiate(cfg.datamodule)
-
-    # TRAIN
-    callbacks = []
-    for _, cb_conf in cfg.callbacks.items():
-        callbacks.append(instantiate(cb_conf))
-
-    loggers = []
-    for log_conf in cfg.loggers:
-        logger = instantiate(cfg[log_conf])
-        # wandb logger special setup
-        if isinstance(logger,L.pytorch.loggers.WandbLogger):
-            # deal with hangs when hp optim multirun training 
-            # wandb.init(settings=wandb.Settings(start_method="thread"))
-            # wandb requires dict not DictConfig
-            logger.experiment.config.update(hp)
-        loggers.append(logger)
-        
-    # trainer
-    profiler = instantiate(cfg.profiler)
-    trainer = instantiate(cfg.trainer, callbacks=callbacks, profiler=profiler, logger=[logger])
-    trainer.logger.log_hyperparams(hp)
-
-    # lr finder
-    # tuner = Tuner(trainer)
-
-    # tuner.scale_batch_size(model, datamodule=datamodule, mode="power")
-    # lr_finder = tuner.lr_find(model,datamodule=datamodule)
-    # print(lr_finder.results)
-    # # Plot with
-    # fig = lr_finder.plot(suggest=True)
-    # fig.show()
-    # new_lr = lr_finder.suggestion()
-    # model.hparams.lr = new_lr
-
-
-    if cfg.get("train"):
-        # trainer.fit(model=autoencoder_pl, train_dataloaders=train_dl, val_dataloaders=dev_dl, ckpt_path=cfg.get("ckpt_path"))
-        trainer.fit(model, datamodule=datamodule, ckpt_path=cfg.get("ckpt_path"))
-
-    # TEST
-    if cfg.get("test"):
-        # trainer.test(autoencoder_pl, dataloaders=test_dl)
-        trainer.test(datamodule=datamodule, ckpt_path="best")
-
-    wandb.finish()
-
-    return trainer.callback_metrics[cfg.get("optimized_metric")].item()
+ROOT = Path(__file__).resolve().parents[2]
 
 if __name__ == "__main__":
-    main()
+    os.chdir(ROOT) # config, data and logs paths are relative to the root
+    args = sys.argv[1:]
+    # next to the other overrides: Hydra rejects overrides split by a flag such as --multirun
+    first = next((i for i, a in enumerate(args) if "=" in a and not a.startswith("-")), len(args))
+    args.insert(first, "experiment=tinyshakespeare_nnlm")
+    os.execv(sys.executable, [sys.executable, "train.py", *args])
