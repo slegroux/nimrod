@@ -1,69 +1,61 @@
 #!/usr/bin/env python
 
+import os
+from pathlib import Path
+
 import streamlit as st
-st.set_page_config(page_title="Digit Recognition Tutorial", page_icon=":shark:",)
-import os
-import time
-import glob
-import os
-from PIL import Image
-from omegaconf import OmegaConf
-import json
-import time
-from dotenv import load_dotenv
-import wandb
-from hydra.utils import instantiate 
-from nimrod.models.mlp import MLP_PL
 import torch
 import torchvision.transforms as transforms
-from pathlib import Path
-from matplotlib import pyplot as plt
+from hydra.utils import instantiate
+from omegaconf import OmegaConf
+from PIL import Image
 
-load_dotenv()
+from nimrod.models.mlp import MLP_X
 
-def predict(x, model):
-    model.eval()
+RUNS = Path(__file__).resolve().parents[1] / "logs" / "mnist-mlp" / "runs"
+
+def find_checkpoint():
+    "Best checkpoint and config of the latest MNIST MLP run, or None"
+    # every experiment logs to this folder: keep only MLPs trained on MNIST
+    for ckpt in sorted(RUNS.glob("*/checkpoints/epoch=*.ckpt"), key=os.path.getmtime, reverse=True):
+        cfg_path = ckpt.parents[1] / ".hydra" / "config.yaml"
+        if not cfg_path.exists():
+            continue
+        cfg = OmegaConf.load(cfg_path)
+        if cfg.model._target_ == "nimrod.models.mlp.MLP_X" and cfg.data.name == "mnist":
+            return ckpt, cfg
+    return None
+
+@st.cache_resource()
+def load_model(ckpt, mtime): # mtime: reload when the checkpoint changes
+    cfg = OmegaConf.load(Path(ckpt).parents[1] / ".hydra" / "config.yaml")
+    model = MLP_X.load_from_checkpoint(ckpt, nnet=instantiate(cfg.model.nnet), map_location="cpu")
+    return model.eval(), instantiate(cfg.data.transforms)
+
+def predict(image, model, tf):
+    # same preprocessing as in training, on a 28x28 grayscale image
+    x = tf(transforms.Resize((28, 28))(image.convert("L")))
     with torch.no_grad():
-        # model forward method calls mlp which is (B,C,W*H) unlike datamodule which is (B,C,W,H)
-        y_hat = model(x).argmax(dim=2)
-    return y_hat
-
-def process_image(image):
-    tf = transforms.Compose([transforms.ToTensor(), transforms.Grayscale(),transforms.Resize((28,28))])
-    x = tf(image).view(1,1, 28*28)
-    return x
+        return model(x.flatten().unsqueeze(0)).argmax(dim=1).item() # (1, H*W)
 
 def main():
-    hide_st_style = """
-            <style>
-            #MainMenu {visibility: hidden;}
-            footer {visibility: hidden;}
-            header {visibility: hidden;}
-            </style>
-            """
+    st.set_page_config(page_title="Digit Recognition Tutorial", page_icon=":shark:")
     st.header("Digit recognizer")
-    st.markdown(hide_st_style, unsafe_allow_html=True)
-    file_uploaded = st.file_uploader("Choose File", type=["png","jpg","jpeg"])
-    model = load_model()
 
+    found = find_checkpoint()
+    if found is None:
+        st.warning("No trained model yet. Train one from the repository root, then reload this page:")
+        st.code("python train.py experiment=mnist_mlp scheduler.max_lr=0.01 logger=csv '~logger.wandb'", language="bash")
+        return
+    ckpt, _ = found
+    model, tf = load_model(str(ckpt), ckpt.stat().st_mtime)
+
+    st.caption("Works best on a single white digit on a black background, as in MNIST.")
+    file_uploaded = st.file_uploader("Choose File", type=["png", "jpg", "jpeg"])
     if file_uploaded is not None:
         image = Image.open(file_uploaded)
         st.image(image, width=250)
-        x = process_image(image)
-        predictions = predict(x, model).item()
-        st.write("**Recognized digit:**", predictions)
-        
-@st.cache_resource()
-def load_model():
-    cfg = OmegaConf.load('../recipes/image/mnist/conf/train.yaml')
-    model = instantiate(cfg.model)
-    run = wandb.init()
-    artifact = run.use_artifact('slegroux/MNIST-HP/model-0hfq6cko:v0', type='model')
-    artifact_dir = artifact.download()
-    wandb.finish()
-    model = MLP_PL.load_from_checkpoint(Path(artifact_dir) / "model.ckpt").to(torch.device('cpu'))
-    return model
+        st.write("**Recognized digit:**", predict(image, model, tf))
 
 if __name__ == "__main__":
- 
     main()

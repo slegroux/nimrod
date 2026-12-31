@@ -1,43 +1,19 @@
 #!/usr/bin/env python
-import pytorch_lightning as pl
-from omegaconf import DictConfig, OmegaConf
-import hydra
-from hydra.utils import instantiate
-import wandb
+"""Train a convolutional autoencoder on Fashion-MNIST.
 
-@hydra.main(version_base="1.3",config_path="conf", config_name="train.yaml")
-def main(cfg: DictConfig) -> None:
+Runs the main train.py from the repository root with the `fashion_mnist_autoencoder` experiment. Extra arguments
+are passed on as Hydra overrides, e.g.: python train.py trainer.max_epochs=2 logger=csv
+"""
+import os
+import sys
+from pathlib import Path
 
-    # PARAMS
-    print(OmegaConf.to_yaml(cfg))
-
-    # SEED
-    pl.seed_everything(cfg.seed, workers=True)
-
-    # MODEL
-    autoencoder_pl = instantiate(cfg.model)
-
-    # DATA
-    datamodule = instantiate(cfg.datamodules)
-
-    # TRAIN
-    callbacks = []
-    for _, cb_conf in cfg.callbacks.items():
-        callbacks.append(instantiate(cb_conf))
-    logger = instantiate(cfg.logger)
-    profiler = instantiate(cfg.profiler)
-    trainer = instantiate(cfg.trainer, callbacks=callbacks, profiler=profiler, logger=[logger])
-
-    if cfg.get("train"):
-        # trainer.fit(model=autoencoder_pl, train_dataloaders=train_dl, val_dataloaders=dev_dl, ckpt_path=cfg.get("ckpt_path"))
-        trainer.fit(autoencoder_pl, datamodule=datamodule, ckpt_path=cfg.get("ckpt_path"))
-
-    # TEST
-    if cfg.get("test"):
-        # trainer.test(autoencoder_pl, dataloaders=test_dl)
-        trainer.test(datamodule=datamodule)
-
-    wandb.finish()
+ROOT = Path(__file__).resolve().parents[2]
 
 if __name__ == "__main__":
-    main()
+    os.chdir(ROOT) # config, data and logs paths are relative to the root
+    args = sys.argv[1:]
+    # next to the other overrides: Hydra rejects overrides split by a flag such as --multirun
+    first = next((i for i, a in enumerate(args) if "=" in a and not a.startswith("-")), len(args))
+    args.insert(first, "experiment=fashion_mnist_autoencoder")
+    os.execv(sys.executable, [sys.executable, "train.py", *args])

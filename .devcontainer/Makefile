@@ -1,21 +1,13 @@
-.PHONY: nimrod-dev nimrod
+.PHONY: nimrod-dev nimrod push
 
-IMAGE_TAG ?= nimrod-test
+IMAGE_TAG ?= nimrod
 
+# the build context is the repository root: the image installs nimrod from it
 nimrod-dev:
-	docker build --network host -t nimrod-dev -f Dockerfile .
+	docker build --network host -t nimrod-dev -f Dockerfile ..
 
 nimrod:
-	docker build --network host -t nimrod -f Dockerfile .
-
-paperspace:
-	docker build -t nimrod-paperspace -f Dockerfile.paperspace . #--platform linux/amd64
-
-test:
-	docker build -t nimrod-test -f Dockerfile.test .
-
-base:
-	docker build -t base -f Dockerfile.base .
+	docker build --network host -t nimrod -f Dockerfile ..
 
 push:
 	docker image tag ${IMAGE_TAG} slegroux/${IMAGE_TAG}

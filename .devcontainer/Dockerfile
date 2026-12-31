@@ -1,17 +1,21 @@
-FROM docker.io/bitnami/pytorch:2.3.1
+# torch and the other versions come from settings.ini, so this image can't drift from the project
+FROM docker.io/library/python:3.11-slim-bookworm
 LABEL maintainer="Sylvain Le Groux <sylvain.legroux@gmail.com>"
-USER root
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive && \
-    apt-get install -y --no-install-recommends \
-    # build-essential \
+# sudo: nbdev_install_quarto calls it
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
     espeak-ng \
+    ffmpeg \
+    git \
     git-lfs \
-    libsndfile-dev \
-    curl && \
-    apt-get clean && \
+    libsndfile1 \
+    make \
+    sudo && \
     rm -rf /var/lib/apt/lists/*
 
-# RUN pip install slg-nimrod==0.0.11
+WORKDIR /app
 COPY . .
-RUN pip install -e .
-RUN nbdev_install_hooks && nbdev_install_quarto
+RUN pip install --no-cache-dir -e ".[dev]"
+RUN nbdev_install_quarto

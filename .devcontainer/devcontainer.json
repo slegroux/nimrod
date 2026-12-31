@@ -17,6 +17,7 @@
             ]
         }
     },
-    "overrideCommand": true
-
+    "overrideCommand": true,
+    // use the mounted checkout, not the copy built into the image
+    "postCreateCommand": "pip install --no-deps -e . && nbdev_install_hooks"
 }
