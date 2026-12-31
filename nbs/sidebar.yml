@@ -22,6 +22,7 @@ website:
       - models.core.ipynb
       - models.diffusion.ipynb
       - models.lm.ipynb
+      - models.looped.ipynb
       - models.mlp.ipynb
       - models.ngram.ipynb
       - models.resnet.ipynb
