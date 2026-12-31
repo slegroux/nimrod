@@ -252,3 +252,8 @@ class CharDataModule(DataModule, LightningDataModule):
         if self.ds is None:
             raise ValueError("Dataset not initialized")
         return self.ds.vocab_size
+
+    @property
+    def num_classes(self)->int:
+        "Next-token prediction classifies over the vocabulary (same name as in `ImageDataModule`, used by train.py)"
+        return self.vocab_size

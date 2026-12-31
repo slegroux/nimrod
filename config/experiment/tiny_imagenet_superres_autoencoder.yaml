@@ -1,0 +1,20 @@
+# @package _global_
+
+# python train.py experiment=tiny_imagenet_superres_autoencoder
+
+defaults:
+  - override /data: image/tiny_imagenet_superres
+  - override /model: image/autoencoderx
+  - _self_
+
+project: "tiny-imagenet-superres"
+tags: ["tiny_imagenet", "superres", "autoencoder", "dev"]
+train: True
+test: True
+
+data:
+  data_dir: ${paths.data_dir}image
+  batch_size: 128
+
+trainer:
+  max_epochs: 5

@@ -92,6 +92,15 @@ jobs:
             trainer.max_epochs=1 +trainer.limit_train_batches=2 \
             +trainer.limit_val_batches=2 +trainer.limit_test_batches=2 \
             data.data_dir="$RUNNER_TEMP/data" hydra.run.dir="$RUNNER_TEMP/hydra"
+          # models without a num_classes (diffusion) and with a vocabulary (language model)
+          python train.py experiment=tinyshakespeare_nnlm logger=csv \
+            trainer.max_epochs=1 +trainer.limit_train_batches=2 \
+            +trainer.limit_val_batches=2 +trainer.limit_test_batches=2 \
+            data.data_path="$RUNNER_TEMP/data/tiny_shakespeare.txt" hydra.run.dir="$RUNNER_TEMP/hydra_text"
+          python train.py experiment=fashion_mnist_diffusion logger=csv data.batch_size=4 \
+            trainer.max_epochs=1 +trainer.limit_train_batches=2 \
+            +trainer.limit_val_batches=2 +trainer.limit_test_batches=2 \
+            data.data_dir="$RUNNER_TEMP/data" hydra.run.dir="$RUNNER_TEMP/hydra_diffusion"
 
       - name: Execute notebooks as the docs build does
         # nbdev_docs runs import/export/show_doc cells; the Pages deploy fails on the

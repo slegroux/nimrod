@@ -1,0 +1,3 @@
+# makes config/text/data/tinyshakespeare.yaml selectable in train.py: data=text/tinyshakespeare
+defaults:
+  - /text/data/tinyshakespeare@_here_

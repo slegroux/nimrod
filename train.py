@@ -31,7 +31,9 @@ def main(cfg: DictConfig) -> dict:
 
     # MODEL
     log.info("Setup partial model")
-    model = instantiate(cfg.model, num_classes=datamodule.num_classes) # still needs optimizer & scheduler
+    # classifiers declare num_classes in their config: size them from the data. Regressors & diffusion have none
+    overrides = {"num_classes": datamodule.num_classes} if "num_classes" in cfg.model else {}
+    model = instantiate(cfg.model, **overrides) # still needs optimizer & scheduler
 
     # OPTIMIZER
     log.info("Setup optimizer")

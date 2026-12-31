@@ -1,0 +1,25 @@
+# @package _global_
+
+# python train.py experiment=tinyshakespeare_nnlm
+
+defaults:
+  - override /data: text/tinyshakespeare
+  - override /model: text/nnlm
+  - _self_
+
+project: "tinyshakespeare-nnlm"
+tags: ["tinyshakespeare", "nnlm", "dev"]
+train: True
+test: True
+
+data:
+  data_path: ${paths.data_dir}text/tiny_shakespeare.txt
+  batch_size: 2048
+  context_size: 8
+
+model:
+  nnet:
+    n_context: ${data.context_size}
+
+trainer:
+  max_epochs: 5
