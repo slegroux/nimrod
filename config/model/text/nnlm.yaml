@@ -1,0 +1,3 @@
+# makes config/text/model/nnlm.yaml selectable in train.py: model=text/nnlm
+defaults:
+  - /text/model/nnlm@_here_

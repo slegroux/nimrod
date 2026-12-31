@@ -1,0 +1,29 @@
+# @package _global_
+
+# python train.py experiment=fashion_mnist_diffusion
+# needs the diffusion extra: pip install "slg-nimrod[diffusion]"
+
+defaults:
+  - override /data: image/fashion_mnist
+  - override /model: image/diffusorx
+  - _self_
+
+project: "fashion-mnist-diffusion"
+tags: ["fashion_mnist", "diffusion", "dev"]
+train: True
+test: True
+
+data:
+  data_dir: ${paths.data_dir}image
+  batch_size: 128
+  transforms:
+    transforms: # 32x32 for the unet's 3 downsamplings, in [-1, 1] as the noise scheduler expects
+      - _target_: torchvision.transforms.ToTensor
+      - _target_: torchvision.transforms.Resize
+        size: 32
+      - _target_: torchvision.transforms.Normalize
+        mean: 0.5
+        std: 0.5
+
+trainer:
+  max_epochs: 5
