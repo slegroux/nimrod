@@ -5,9 +5,8 @@ __all__ = ['Encoder', 'Decoder']
 
 # %% ../nbs/modules.ipynb 4
 import torch.nn as nn
-import torch
 
-# %% ../nbs/modules.ipynb 5
+# %% ../nbs/modules.ipynb 6
 class Encoder(nn.Module):
     def __init__(self):
         super().__init__()

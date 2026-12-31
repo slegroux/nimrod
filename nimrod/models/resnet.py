@@ -7,30 +7,18 @@ __all__ = ['logger', 'ResBlock', 'ResNet', 'ResNetX']
 import torch.nn as nn
 
 import torch
-from torchinfo import summary
-from torchvision.transforms import transforms
-import torch.nn.functional as F
-
-from omegaconf import OmegaConf
-from hydra.utils import instantiate
-
-from matplotlib import pyplot as plt
-import math
 
 from .conv import ConvBlock, PreActivationConvBlock
-from .core import Classifier, weight_init
-from ..utils import get_device
-from ..image.datasets import ImageDataModule
+from .core import Classifier, init_weights
 
-from typing import List, Optional, Callable, Any, Type
+from typing import List, Optional, Type
 import logging
 from functools import partial
 
-
-# %% ../../nbs/models.resnet.ipynb 4
+# %% ../../nbs/models.resnet.ipynb 5
 logger = logging.getLogger(__name__)
 
-# %% ../../nbs/models.resnet.ipynb 7
+# %% ../../nbs/models.resnet.ipynb 8
 class ResBlock(nn.Module):
     def __init__(
             self,
@@ -45,18 +33,13 @@ class ResBlock(nn.Module):
 
         super().__init__()
         self.activation = activation()
-        conv_block = []
-        if pre_activation:
-            conv_ = partial(PreActivationConvBlock, stride=1, activation=activation, normalization=normalization)
-        else:
-            conv_ = partial(ConvBlock, stride=1, activation=activation, normalization=normalization)
+        conv_ = partial(PreActivationConvBlock if pre_activation else ConvBlock, activation=activation, normalization=normalization)
         # conv stride 1 to be able to go deeper while keeping the same spatial resolution
         c1 = conv_(in_channels, out_channels, stride=1, kernel_size=kernel_size)
         # conv stride to be able to go wider in number of channels
         # activation will be added at very end
         c2 = conv_(out_channels, out_channels, stride=stride, activation=None, kernel_size=kernel_size) #adding activation to the whole layer at the end c.f. forward
-        conv_block += [c1,c2]
-        self.conv_layer = nn.Sequential(*conv_block)
+        self.conv_layer = nn.Sequential(c1, c2)
 
         if in_channels == out_channels:
             self.id = nn.Identity()
@@ -73,7 +56,7 @@ class ResBlock(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.activation(self.conv_layer(x) + self.id(self.pooling(x)))
 
-# %% ../../nbs/models.resnet.ipynb 11
+# %% ../../nbs/models.resnet.ipynb 12
 class ResNet(nn.Module):
     def __init__(
             self,
@@ -100,49 +83,14 @@ class ResNet(nn.Module):
         layers.append(nn.Flatten())
         layers.append(nn.Linear(n_features[-1], num_classes))
 
-        # layers += [nn.Flatten(), nn.Linear(n_features[-1], num_classes, bias=False), nn.BatchNorm1d(num_classes)]
         self.layers = nn.Sequential(*layers)
         if weight_initialization:
             logger.info("Init conv & linear with kaiming")
-            if isinstance(activation, partial):
-                wi = weight_init
-                if activation.func == nn.LeakyReLU:
-                    logger.info("LeakyRelu layers weight init")
-                    wi = partial(weight_init, leaky=activation.keywords.get('negative_slope'))
-                self.apply(wi)
-            else:
-                logger.info("ReLU layers weight init")
-                self.apply(weight_init)
+            init_weights(self, activation)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.layers(x)
 
-# %% ../../nbs/models.resnet.ipynb 18
+# %% ../../nbs/models.resnet.ipynb 19
 class ResNetX(Classifier):
-    def __init__(
-        self,
-        nnet:ResNet,
-        num_classes:int,
-        optimizer:Callable[...,torch.optim.Optimizer], # optimizer,
-        scheduler: Optional[Callable[...,Any]]=None, # scheduler
-        ):
-        
-        logger.info("ResNetX: init")
-        super().__init__(
-            nnet=nnet,
-            num_classes=num_classes,
-            optimizer=optimizer,
-            scheduler=scheduler,
-            )
-
-    def _step(self, batch, batch_idx):
-        x, y = batch
-        y_hat = self.forward(x)
-        loss = self.loss(y_hat, y)
-        preds = y_hat.argmax(dim=1)
-        return loss, preds, y
-    
-    def predict_step(self, batch, batch_idx, dataloader_idx=0):
-        x, y = batch
-        y_hat = self.forward(x)
-        return y_hat.argmax(dim=1)
+    "`Classifier` for a `ResNet`"

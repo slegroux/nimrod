@@ -8,57 +8,38 @@ __all__ = ['logger', 'TFM_LOW_RES', 'show_images', 'make_grid', 'ImagePlotMixin'
 # torch
 import torch
 import torch.nn as nn
-from torch import Tensor # type hint
 import torch.utils.data as data
-from torch.utils.data import ConcatDataset, DataLoader, Dataset, random_split
-import torch.nn.functional as F
-import torchvision.transforms.functional as TF
+from torch.utils.data import DataLoader, Dataset, random_split
 # torchvision
-from torchvision.transforms import v2 as transforms, Compose
+from torchvision.transforms import v2 as transforms
 import torchvision
-# lightning
-from lightning import LightningDataModule
 
 # hugging face
 from datasets import load_dataset, load_dataset_builder, load_from_disk
-from datasets import GeneratorBasedBuilder, DatasetInfo, Features, ClassLabel, Image, Value, SplitInfo
-from datasets.info import DatasetInfo
-from datasets.splits import NamedSplit, SplitDict
+from datasets import ClassLabel
 
 # math
-import pandas as pd
 from matplotlib import pyplot as plt
-import matplotlib
 import numpy as np
 from PIL import Image
-import PIL
 
 # python libs
 import os
 import logging
-import warnings
-from pprint import pprint
-from plum import dispatch
-from rich import print
-from functools import partial
 
 # configs
-from omegaconf import OmegaConf
-from hydra.utils import instantiate
 # typing
 from typing import Optional, Tuple, List, Callable, Union, Dict
 
 # nimrod
 from ..data.core import DataModule
-from ..utils import set_seed
-
 
 logger = logging.getLogger(__name__)
 # logger.setLevel(logging.DEBUG)
 plt.set_loglevel('INFO')
 logging.getLogger('matplotlib.image').setLevel(logging.ERROR)
 
-# %% ../../nbs/image.datasets.ipynb 6
+# %% ../../nbs/image.datasets.ipynb 7
 def show_images(x:torch.Tensor, ncols:int=8):
     """Given a batch of images x, make a grid and convert to PIL"""
     # x = x * 0.5 + 0.5  # Map from (-1, 1) back to (0, 1)
@@ -75,7 +56,7 @@ def make_grid(images, size=64):
         output_im.paste(im.resize((size, size)), (i * size, 0))
     return output_im
 
-# %% ../../nbs/image.datasets.ipynb 8
+# %% ../../nbs/image.datasets.ipynb 9
 class ImagePlotMixin:
     " Mixin class for image datasets providing visualization of (image, label) samples"
 
@@ -173,7 +154,7 @@ class ImagePlotMixin:
         plt.tight_layout()
         plt.show()
 
-# %% ../../nbs/image.datasets.ipynb 11
+# %% ../../nbs/image.datasets.ipynb 12
 class ImageDataset(ImagePlotMixin, Dataset):
     "Image dataset"
 
@@ -363,7 +344,7 @@ class ImageDataset(ImagePlotMixin, Dataset):
         std = ((ss - n * mean ** 2) / (n - 1)).sqrt()
         return mean.float(), std.float()
 
-# %% ../../nbs/image.datasets.ipynb 13
+# %% ../../nbs/image.datasets.ipynb 14
 def normalize_image_datasets(name, data_dir='../data/image', splits=['train']):
     # statistics must come from the train split only (no val/test leakage);
     # when several splits are given the std is pooled, not averaged
@@ -386,7 +367,7 @@ def normalize_image_datasets(name, data_dir='../data/image', splits=['train']):
     pooled_var = (w * (std ** 2 + mean ** 2)).sum(0) - pooled_mean ** 2
     return pooled_mean, pooled_var.sqrt()
 
-# %% ../../nbs/image.datasets.ipynb 16
+# %% ../../nbs/image.datasets.ipynb 17
 class ImageDataModule(ImagePlotMixin, DataModule):
 
     def __init__(
@@ -406,7 +387,8 @@ class ImageDataModule(ImagePlotMixin, DataModule):
 
         logger.info(f"Init ImageDataModule for {name}")
 
-        self.save_hyperparameters()
+        train_val_split = list(train_val_split) # not an omegaconf ListConfig: hparams are saved in checkpoints
+        self.save_hyperparameters(ignore=['transforms'])
 
         super().__init__(
             train_val_split=train_val_split,
@@ -417,6 +399,7 @@ class ImageDataModule(ImagePlotMixin, DataModule):
             )
 
         self.train_ds, self.test_ds, self.val_ds = None, None, None
+        self.transforms = transforms
         self.int2str = None
         self._num_classes = None
         self.args = args
@@ -454,7 +437,7 @@ class ImageDataModule(ImagePlotMixin, DataModule):
             *self.args,
             data_dir = self.hparams.data_dir,
             split=split,
-            transforms = self.hparams.transforms,
+            transforms=self.transforms,
             **self.kwargs
         )
 
@@ -520,8 +503,7 @@ class ImageDataModule(ImagePlotMixin, DataModule):
         grid_im = Image.fromarray(np.array(grid_im).astype(np.uint8))
         return grid_im
 
-
-# %% ../../nbs/image.datasets.ipynb 27
+# %% ../../nbs/image.datasets.ipynb 28
 TFM_LOW_RES = transforms.Compose(
     [
         transforms.Resize((32, 32), antialias=True), 
@@ -561,7 +543,7 @@ class ImageSuperResDataset(ImageDataset):
         return image_x, image_y
         
 
-# %% ../../nbs/image.datasets.ipynb 31
+# %% ../../nbs/image.datasets.ipynb 32
 TFM_LOW_RES = nn.Sequential(
     transforms.Resize((32, 32), antialias=True),
     transforms.Resize((64, 64), antialias=True)
@@ -583,7 +565,7 @@ class ImageSuperResDataModule(ImageDataModule):
         **kwargs
     ):
         logger.info(f"Init ImageSuperResDataModule for {name}")
-        self.save_hyperparameters()
+        self.save_hyperparameters(ignore=['transform_x', 'transform_y'])
 
         super().__init__(
             name=name,
@@ -598,6 +580,7 @@ class ImageSuperResDataModule(ImageDataModule):
             )
 
         self.train_ds, self.test_ds, self.val_ds = None, None, None
+        self.transform_x, self.transform_y = transform_x, transform_y
         self._num_classes = None
         self.int2str = None
 
@@ -605,8 +588,8 @@ class ImageSuperResDataModule(ImageDataModule):
         return ImageSuperResDataset(
             name=self.hparams.name,
             data_dir=self.hparams.data_dir,
-            transform_x=self.hparams.transform_x,
-            transform_y=self.hparams.transform_y,
+            transform_x=self.transform_x,
+            transform_y=self.transform_y,
             revision=self.hparams.revision,
             split=split
             )
@@ -647,4 +630,3 @@ class ImageSuperResDataModule(ImageDataModule):
         ax[0].set_title('low res')
         ax[1].imshow(y.permute(1,2,0).squeeze())
         ax[1].set_title('high res')
-

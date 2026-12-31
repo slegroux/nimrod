@@ -4,27 +4,15 @@
 __all__ = ['PhonemeCollater']
 
 # %% ../../../nbs/data.lhotse.ipynb 5
-import torch.nn as nn
 import torch
-from torch.utils.data import Dataset, DataLoader
 
-from lhotse import CutSet, RecordingSet, SupervisionSet, Fbank, FbankConfig, MonoCut, NumpyFilesWriter, NumpyHdf5Writer
-from lhotse.dataset import BucketingSampler, OnTheFlyFeatures, DynamicBucketingSampler
+from lhotse import CutSet
 from lhotse.dataset.collation import TokenCollater
-from lhotse.dataset.input_strategies import BatchIO, PrecomputedFeatures
-from lhotse.dataset.vis import plot_batch
-from lhotse.recipes import download_librispeech, prepare_librispeech, download_ljspeech, prepare_ljspeech
 
-from typing import Tuple, Dict
-import json
+from typing import Tuple
 import numpy as np
 
-from ...audio.embedding import EncoDecExtractor
-from ...text.normalizers import TTSTextNormalizer
-from ...text.phonemizers import Phonemizer
-
-
-# %% ../../../nbs/data.lhotse.ipynb 27
+# %% ../../../nbs/data.lhotse.ipynb 28
 class PhonemeCollater(TokenCollater):
     def __init__(
             self,  cuts: CutSet,

@@ -6,38 +6,18 @@ __all__ = ['logger', 'Vocab', 'SimpleCharDataset', 'CharDataset', 'CharDataModul
 # %% ../../nbs/text.datasets.ipynb 3
 # torch
 import torch
-from torch.optim import SGD
 # import torchtext; torchtext.disable_torchtext_deprecation_warning()
 # from torchtext.datasets import WikiText2
 # from torchtext.data.utils import get_tokenizer
 # from torchtext.vocab import vocab as torchtext_vocab
-from torch.utils.data import DataLoader, dataset, Dataset, random_split, RandomSampler
+from torch.utils.data import Dataset, random_split
 
 # L
 from lightning import LightningDataModule
 
-# hf
-import datasets
-from datasets import load_dataset, DatasetDict
-from transformers import AutoTokenizer, DataCollatorForLanguageModeling
-
-# data 
-import pandas as pd
-import numpy as np
-
-# ui
-from matplotlib import pyplot as plt
-from tqdm.notebook import tqdm
-
-# param
-from omegaconf import DictConfig, OmegaConf
-from hydra.utils import instantiate
-
 # python
-from typing import Dict, List, Tuple, Optional, Set, Any
-from collections import Counter, OrderedDict
+from typing import List, Tuple, Optional, Set
 from plum import dispatch
-import random
 import os
 from pathlib import Path
 import requests
@@ -46,15 +26,12 @@ import hashlib
 
 # nimrod
 # from nimrod.models.lm import Vocab
-from ..utils import set_seed
 from ..data.core import DataModule
-from .tokenizers import CharTokenizer
 
 import logging
 logger = logging.getLogger(__name__)
 
-
-# %% ../../nbs/text.datasets.ipynb 6
+# %% ../../nbs/text.datasets.ipynb 7
 class Vocab:
     def __init__(self,
                 data_path: str | os.PathLike='../data/text/tiny_shakespeare.txt', # path to text data file
@@ -128,7 +105,7 @@ class Vocab:
         return sorted(set([k for k,v in self._stoi.items()]))
 
 
-# %% ../../nbs/text.datasets.ipynb 13
+# %% ../../nbs/text.datasets.ipynb 14
 class SimpleCharDataset(Dataset):
     def __init__(self, data, context_length):
         self.data = data
@@ -143,7 +120,7 @@ class SimpleCharDataset(Dataset):
         return (len(self.data) - self.context_length)
     
 
-# %% ../../nbs/text.datasets.ipynb 16
+# %% ../../nbs/text.datasets.ipynb 17
 class CharDataset(Dataset):
     def __init__(self,
                 data_path: str | os.PathLike='../data/text/tiny_shakespeare.txt', # path to the data file
@@ -215,7 +192,7 @@ class CharDataset(Dataset):
     def from_tokens(self, tokens: torch.Tensor) -> str:
         return "".join([self.v.itos(int(i)) for i in tokens])
 
-# %% ../../nbs/text.datasets.ipynb 22
+# %% ../../nbs/text.datasets.ipynb 23
 class CharDataModule(DataModule, LightningDataModule):
     def __init__(self,
             # dataset
@@ -241,6 +218,8 @@ class CharDataModule(DataModule, LightningDataModule):
             pin_memory=pin_memory,
             persistent_workers=persistent_workers,
             )
+        # not omegaconf ListConfigs: hparams are saved in checkpoints
+        specials, train_val_test_split = list(specials), list(train_val_test_split)
         self.save_hyperparameters()
         self.ds: CharDataset = None
     
@@ -273,5 +252,3 @@ class CharDataModule(DataModule, LightningDataModule):
         if self.ds is None:
             raise ValueError("Dataset not initialized")
         return self.ds.vocab_size
-
-

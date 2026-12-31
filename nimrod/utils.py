@@ -7,35 +7,24 @@ __all__ = ['logger', 'get_device', 'set_seed', 'time_it']
 import torch
 import lightning
 import logging
-from rich.logging import RichHandler
-from time import time, sleep
+from time import time
 from functools import wraps
 
-# %% ../nbs/utils.ipynb 5
+# %% ../nbs/utils.ipynb 6
 # no logging.basicConfig here: configuring the root logger is the application's job, not an import side effect
 logger = logging.getLogger(__name__)
 
-# %% ../nbs/utils.ipynb 6
+# %% ../nbs/utils.ipynb 7
 def get_device():
     device = 'mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu'
     logger.info(f"Using device: {device}")
     return device
 
-# %% ../nbs/utils.ipynb 10
+# %% ../nbs/utils.ipynb 11
 def set_seed(seed: int = 42) -> None:
-    # np.random.seed(seed)
-    # random.seed(seed)
-    # torch.manual_seed(seed)
-    # torch.cuda.manual_seed(seed)
-    # # When running on the CuDNN backend, two further options must be set
-    # torch.backends.cudnn.deterministic = True
-    # torch.backends.cudnn.benchmark = False
-    # # Set a fixed value for the hash seed
-    # os.environ["PYTHONHASHSEED"] = str(seed)
-    # print(f"Random seed set as {seed}")
     lightning.seed_everything(seed, workers=True)
 
-# %% ../nbs/utils.ipynb 14
+# %% ../nbs/utils.ipynb 15
 def time_it(func):
     @wraps(func)
     def wrapper(*args, **kwargs):

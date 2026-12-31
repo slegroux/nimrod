@@ -4,24 +4,17 @@
 __all__ = ['LhotseTTSDataset', 'TTSDataset', 'LibriTTSDataModule']
 
 # %% ../../../nbs/audio.datasets.tts.ipynb 4
-import torch
 from torch.utils.data import DataLoader, Dataset
-from pytorch_lightning import LightningDataModule, LightningModule
+from pytorch_lightning import LightningDataModule
 
-from matplotlib import pyplot as plt
-
-from lhotse import CutSet, RecordingSet, SupervisionSet, Fbank, FbankConfig
+from lhotse import CutSet, Fbank, FbankConfig
 from lhotse.dataset import BucketingSampler, OnTheFlyFeatures
 from lhotse.dataset.collation import TokenCollater
 from .stt import UnkTokenCollater
-from lhotse.dataset.vis import plot_batch
-from lhotse.recipes import download_librispeech, prepare_librispeech
 
 from pathlib import Path
-from pprint import pprint
-from typing import List, Dict, Optional, Union
 
-# %% ../../../nbs/audio.datasets.tts.ipynb 7
+# %% ../../../nbs/audio.datasets.tts.ipynb 8
 class LhotseTTSDataset(Dataset):
     def __init__(self,
                 tokenizer=TokenCollater, # text tokenizer
@@ -36,7 +29,7 @@ class LhotseTTSDataset(Dataset):
         tokens, token_lens = self.tokenizer(cuts)
         return {"feats_pad": feats, "feats_lens": feat_lens, "tokens_pad": tokens, "tokens_lens": token_lens}
 
-# %% ../../../nbs/audio.datasets.tts.ipynb 10
+# %% ../../../nbs/audio.datasets.tts.ipynb 11
 class TTSDataset(Dataset):
     def __init__(self,
         tokenizer, # text tokenizer
@@ -52,14 +45,11 @@ class TTSDataset(Dataset):
         tokens, token_lens = self.tokenizer(cuts)
         return {"feats_pad": feats, "feats_lens": feat_lens, "tokens_pad": tokens, "tokens_lens": token_lens}
 
-# %% ../../../nbs/audio.datasets.tts.ipynb 12
+# %% ../../../nbs/audio.datasets.tts.ipynb 13
 from lhotse.recipes import download_libritts, prepare_libritts
 from lhotse.recipes.utils import read_manifests_if_cached
-from ..embedding import EncoDec
-from torchaudio.datasets import LIBRITTS
-from ..utils import plot_waveform
 
-# %% ../../../nbs/audio.datasets.tts.ipynb 15
+# %% ../../../nbs/audio.datasets.tts.ipynb 16
 class LibriTTSDataModule(LightningDataModule):
     def __init__(self,
         target_dir, # where data will be saved / retrieved

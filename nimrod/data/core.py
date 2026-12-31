@@ -5,7 +5,7 @@ __all__ = ['logger', 'DataModule', 'split_train_valid_test']
 
 # %% ../../nbs/data.core.ipynb 3
 # python
-from typing import List, Optional, Dict, Any, Tuple, Sequence
+from typing import List, Optional, Tuple, Sequence
 from abc import ABC, abstractmethod
 
 # torch
@@ -58,47 +58,24 @@ class DataModule(ABC, L.LightningDataModule):
     def batch_size(self, value: int) -> None:
         self.hparams.batch_size = value
 
-    def train_dataloader(self) -> torch.utils.data.DataLoader:
+    def _dataloader(self, dataset: Dataset, shuffle: bool = False) -> DataLoader:
         return DataLoader(
-            dataset=self.train_ds,
+            dataset=dataset,
             batch_size=self.hparams.batch_size,
             num_workers=self.hparams.num_workers,
             pin_memory=self.hparams.pin_memory,
-            shuffle=True,
+            shuffle=shuffle,
             persistent_workers=self.hparams.persistent_workers
         )
 
-    def val_dataloader(self) -> torch.utils.data.DataLoader:
-        return DataLoader(
-            dataset=self.val_ds,
-            batch_size=self.hparams.batch_size,
-            num_workers=self.hparams.num_workers,
-            pin_memory=self.hparams.pin_memory,
-            shuffle=False,
-            persistent_workers=self.hparams.persistent_workers
-        )
+    def train_dataloader(self) -> DataLoader:
+        return self._dataloader(self.train_ds, shuffle=True)
 
-    def test_dataloader(self) -> torch.utils.data.DataLoader:
-        return DataLoader(
-            dataset=self.test_ds,
-            batch_size=self.hparams.batch_size,
-            num_workers=self.hparams.num_workers,
-            pin_memory=self.hparams.pin_memory,
-            shuffle=False,
-            persistent_workers=self.hparams.persistent_workers
-        )
+    def val_dataloader(self) -> DataLoader:
+        return self._dataloader(self.val_ds)
 
-    def teardown(self, stage: Optional[str] = None) -> None:
-        """Clean up after fit or test."""
-        return NotImplemented
-
-    def state_dict(self):
-        """Extra things to save to checkpoint."""
-        return {}
-
-    def load_state_dict(self, state_dict: Dict[str, Any]):
-        """Things to do when loading checkpoint."""
-        return None
+    def test_dataloader(self) -> DataLoader:
+        return self._dataloader(self.test_ds)
 
     def _sequential_split(self, dataset: Dataset, split_ratios: Sequence[float]) -> List[Subset]:
         """Split a dataset into train, validation and test sets sequentially (not randomly).

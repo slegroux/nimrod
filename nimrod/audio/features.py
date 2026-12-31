@@ -10,14 +10,7 @@ import torch.nn as nn
 
 from matplotlib import pyplot as plt
 
-from omegaconf import OmegaConf
-from hydra.utils import instantiate
-
-from typing import Any, Callable, List, Optional, Tuple, Union, Iterator, Dict
-
-# from nimrod.audio.utils import plot_waveform
-
-# %% ../../nbs/audio.features.ipynb 6
+# %% ../../nbs/audio.features.ipynb 7
 class MelSpecgram(nn.Module):
     """MelSpecgram
 
