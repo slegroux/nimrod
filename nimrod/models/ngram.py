@@ -4,21 +4,13 @@
 __all__ = ['CharUnigram', 'KenLM']
 
 # %% ../../nbs/models.ngram.ipynb 4
-import torch.nn as nn
 import torch
-import torch.nn.functional as F
 
-from matplotlib import pyplot as plt
-import pandas as pd
-import numpy as np
-
-from typing import Dict, List, Tuple, Optional, Set
-from collections import Counter
+from typing import Dict, List
 
 import kenlm
 
-
-# %% ../../nbs/models.ngram.ipynb 7
+# %% ../../nbs/models.ngram.ipynb 8
 class CharUnigram:
     def __init__(self, data:List[str]):
         self._count = {}
@@ -71,7 +63,7 @@ class CharUnigram:
         return(self._itos[idx])
         
 
-# %% ../../nbs/models.ngram.ipynb 45
+# %% ../../nbs/models.ngram.ipynb 46
 class KenLM:
     def __init__(self, arpa_path:str, vocab:List):
         # TODO: deal with zipped arpa models

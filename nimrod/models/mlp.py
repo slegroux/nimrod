@@ -7,27 +7,12 @@ __all__ = ['logger', 'MLP', 'MLP_X']
 import torch.nn as nn
 import torch
 
-from lightning import LightningModule, Trainer
-from lightning.pytorch.tuner.tuning import Tuner
-from lightning.pytorch.loggers import CSVLogger
-
-from hydra.utils import instantiate
-from omegaconf import OmegaConf
-from matplotlib import pyplot as plt
-import pandas as pd
-from typing import Callable, Optional, Any
-
-from ..utils import get_device
 from .core import Classifier
-
-# torch.set_num_interop_threads(1)
-# from IPython.core.debugger import set_trace
 
 import logging
 logger = logging.getLogger(__name__)
 
-
-# %% ../../nbs/models.mlp.ipynb 5
+# %% ../../nbs/models.mlp.ipynb 6
 class MLP(nn.Module):
     def __init__(
                 self,
@@ -48,35 +33,14 @@ class MLP(nn.Module):
                 ) -> torch.Tensor:
         return self.layers(x)
 
-# %% ../../nbs/models.mlp.ipynb 14
-class MLP_X(Classifier, LightningModule):
-    def __init__(
-            self,
-            nnet:MLP, # mlp neural net
-            num_classes:int, # number of classes
-            optimizer:Callable[...,torch.optim.Optimizer], # optimizer
-            scheduler:Optional[Callable[...,Any]]=None, # scheduler
-        ):
-        
-        logger.info("MLP_X init")
-        super().__init__(nnet=nnet, num_classes=num_classes, optimizer=optimizer, scheduler=scheduler)
-        # self.nnet = nnet
-        # self.save_hyperparameters(logger=False,ignore=['nnet'])
-        # self.lr = optimizer.keywords['lr'] # for lr finder
-    
-    # def forward(self, x:torch.Tensor)->torch.Tensor:
-    #     return self.nnet(x)
-    
+# %% ../../nbs/models.mlp.ipynb 15
+class MLP_X(Classifier):
+    "`Classifier` for an `MLP`: flattens each sample before the forward pass"
+
     def _step(self, batch, batch_idx):
         x, y = batch
-        x = x.view(x.size(0), -1)
-        y_hat = self.forward(x)
-        loss = self.loss(y_hat, y)
-        preds = y_hat.argmax(dim=1)
-        return loss, preds, y
-    
+        return super()._step((x.flatten(1), y), batch_idx)
+
     def predict_step(self, batch, batch_idx, dataloader_idx=0):
         x, y = batch
-        x = x.view(x.size(0), -1)
-        y_hat = self.forward(x)
-        return y_hat.argmax(dim=1)
+        return super().predict_step((x.flatten(1), y), batch_idx, dataloader_idx)

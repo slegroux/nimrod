@@ -7,32 +7,28 @@ __all__ = ['logger', 'ConvBlock', 'PreActivationConvBlock', 'DeconvBlock', 'Conv
 import torch.nn as nn
 import torch
 
-from lightning import Trainer
-from lightning.pytorch.loggers import CSVLogger, TensorBoardLogger
-from lightning.pytorch.tuner.tuning import Tuner
-from lightning.pytorch.callbacks import LearningRateMonitor, ModelCheckpoint
-
-from torch_lr_finder import LRFinder
-from torchinfo import summary
-
-from hydra.utils import instantiate
-from omegaconf import OmegaConf
-
-from matplotlib import pyplot as plt
-import pandas as pd
-from typing import List, Optional, Type, Callable, Any
+from typing import List, Optional, Type
 from functools import partial
 from math import gcd
 
-from ..utils import get_device
 from .core import Classifier
 
-from pprint import pprint
 import logging
 
 logger = logging.getLogger(__name__)
 
-# %% ../../nbs/models.conv.ipynb 11
+# %% ../../nbs/models.conv.ipynb 12
+def _use_bias(bias, normalization):
+    "BatchNorm has its own bias, so the conv before/after it needs none (https://x.com/karpathy/status/1013245864570073090)"
+    batchnorm = isinstance(normalization, type) and issubclass(normalization, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d))
+    return bias and not batchnorm
+
+def _norm_layer(normalization, n_channels):
+    "Instantiate `normalization` for `n_channels` (GroupNorm also needs a number of groups)"
+    if isinstance(normalization, type) and issubclass(normalization, nn.GroupNorm):
+        return normalization(gcd(8, n_channels), n_channels)
+    return normalization(n_channels)
+
 class ConvBlock(nn.Module):
   
     def __init__(
@@ -44,17 +40,10 @@ class ConvBlock(nn.Module):
         bias:bool=True, # bias is False if BatchNorm
         normalization:Optional[Type[nn.Module]]=nn.BatchNorm2d, # normalization
         activation:Optional[Type[nn.Module]]=nn.ReLU, # activation
-        # padding=kernel_size//2
-        
     ):
                 
         super().__init__()
         
-        if bias and normalization and isinstance(normalization, type) and issubclass(normalization, (nn.BatchNorm1d,nn.BatchNorm2d,nn.BatchNorm3d)):
-            logger.warning('setting conv bias back to False as Batchnorm is used')
-            # https://x.com/karpathy/status/1013245864570073090
-            bias = False
-
         # use stride 2 for downsampling to (W/2, H/2) instead of max or average pooling with stride 1
         conv = nn.Conv2d(
             in_channels,
@@ -62,14 +51,11 @@ class ConvBlock(nn.Module):
             kernel_size,
             stride=stride,
             padding=kernel_size//2,
-            bias=bias
+            bias=_use_bias(bias, normalization)
             )
         layers = [conv]
         if normalization:
-            if isinstance(normalization, type) and issubclass(normalization, nn.GroupNorm):
-                layers.append(normalization(gcd(8, out_channels), out_channels))
-            else:
-                layers.append(normalization(out_channels))
+            layers.append(_norm_layer(normalization, out_channels))
         if activation:
             layers.append(activation())
         self.net = nn.Sequential(*layers)
@@ -82,8 +68,7 @@ class ConvBlock(nn.Module):
         """forward method of the ConvLayer"""
         return self.net(x)
 
-
-# %% ../../nbs/models.conv.ipynb 18
+# %% ../../nbs/models.conv.ipynb 19
 class PreActivationConvBlock(nn.Module):
   
     def __init__(
@@ -95,17 +80,10 @@ class PreActivationConvBlock(nn.Module):
         bias:bool=True,
         normalization:Optional[Type[nn.Module]]=nn.BatchNorm2d,
         activation:Optional[Type[nn.Module]]=nn.ReLU,
-        # padding=kernel_size//2
-        
     ):
 
         super().__init__()
         
-        if bias and normalization and issubclass(normalization, (nn.BatchNorm1d,nn.BatchNorm2d,nn.BatchNorm3d)):
-            logger.warning('setting conv bias back to False as Batchnorm is used')
-            # https://x.com/karpathy/status/1013245864570073090
-            bias = False
-
         # use stride 2 for downsampling to (W/2, H/2) instead of max or average pooling with stride 1
         conv = nn.Conv2d(
             in_channels,
@@ -113,12 +91,11 @@ class PreActivationConvBlock(nn.Module):
             kernel_size,
             stride=stride,
             padding=kernel_size//2,
-            bias=bias
+            bias=_use_bias(bias, normalization)
             )
         layers = []
         if normalization:
-            if issubclass(normalization,  (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d)):
-                layers.append(normalization(in_channels))
+            layers.append(_norm_layer(normalization, in_channels))
         if activation:
             layers.append(activation())
         layers.append(conv)
@@ -134,7 +111,7 @@ class PreActivationConvBlock(nn.Module):
 
     
 
-# %% ../../nbs/models.conv.ipynb 21
+# %% ../../nbs/models.conv.ipynb 22
 class DeconvBlock(nn.Module):
     def __init__(
         self,
@@ -149,12 +126,7 @@ class DeconvBlock(nn.Module):
     ):
         super().__init__()
         layers = []
-        if normalization:
-            if issubclass(normalization, (nn.BatchNorm1d,nn.BatchNorm2d,nn.BatchNorm3d)):
-                logger.warning('setting conv bias to False as Batchnorm is used')
-                # https://x.com/karpathy/status/1013245864570073090
-                bias = False
-
+        bias = _use_bias(bias, normalization)
         if use_transposed_conv:
             layers.append(
                 nn.ConvTranspose2d(
@@ -173,7 +145,7 @@ class DeconvBlock(nn.Module):
             layers.append(nn.Conv2d(in_channels, out_channels, kernel_size, stride=1, padding=kernel_size//2, bias=bias))
 
         if normalization:
-            layers.append(normalization(out_channels))
+            layers.append(_norm_layer(normalization, out_channels))
         if activation:
             layers.append(activation())
         self._net = nn.Sequential(*layers)
@@ -184,7 +156,7 @@ class DeconvBlock(nn.Module):
         
         return self._net(x)
 
-# %% ../../nbs/models.conv.ipynb 28
+# %% ../../nbs/models.conv.ipynb 29
 class ConvNet(nn.Module):
 
     def __init__(
@@ -221,46 +193,6 @@ class ConvNet(nn.Module):
             ) -> torch.Tensor: # output probs (B, N_classes)
         return self.net(x)
 
-# %% ../../nbs/models.conv.ipynb 44
+# %% ../../nbs/models.conv.ipynb 45
 class ConvNetX(Classifier):
-    """
-    Parameters
-    ----------
-    nnet : ConvNet
-        The neural network model.
-    num_classes : int
-        The number of classes.
-    optimizer : callable
-        The optimizer.
-    scheduler : callable
-        The learning rate scheduler.
-    """
-
-    def __init__(
-            self,
-            nnet:ConvNet, # model
-            num_classes:int, # number of classes
-            optimizer:Callable[...,torch.optim.Optimizer], # optimizer
-            scheduler: Optional[Callable[...,Any]]=None, # scheduler
-            ):
-
-        logger.info("ConvNetX: init")
-        super().__init__(
-            nnet=nnet,
-            num_classes=num_classes,
-            optimizer=optimizer,
-            scheduler=scheduler
-            )
-        
-    
-    def _step(self, batch, batch_idx):
-        x, y = batch
-        y_hat = self.forward(x)
-        loss = self.loss(y_hat, y)
-        preds = y_hat.argmax(dim=1)
-        return loss, preds, y
-    
-    def predict_step(self, batch, batch_idx, dataloader_idx=0):
-        x, y = batch
-        y_hat = self.forward(x)
-        return y_hat.argmax(dim=1)
+    "`Classifier` for a `ConvNet`"

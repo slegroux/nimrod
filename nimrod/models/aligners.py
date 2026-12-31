@@ -4,13 +4,12 @@
 __all__ = ['Segment', 'Point', 'AlignerWAV2VEC2']
 
 # %% ../../nbs/models.aligners.ipynb 5
-from ..text.normalizers import TTSTextNormalizer
 from ..text.normalizers import Punctuation
 import torch
 import torchaudio
 from dataclasses import dataclass
 
-# %% ../../nbs/models.aligners.ipynb 6
+# %% ../../nbs/models.aligners.ipynb 7
 @dataclass
 
 class Segment:

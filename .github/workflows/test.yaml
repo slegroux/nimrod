@@ -84,12 +84,14 @@ jobs:
             exit 1
           fi
 
-      - name: Smoke-train one batch
+      - name: Smoke-train and test from the best checkpoint
+        # not fast_dev_run: it disables checkpointing, so reloading would go untested
         timeout-minutes: 10
         run: |
-          python train.py experiment=mnist_mlp '~logger.wandb' logger=csv \
-            trainer.fast_dev_run=1 data.data_dir="$RUNNER_TEMP/data" \
-            hydra.run.dir="$RUNNER_TEMP/hydra"
+          python train.py experiment=mnist_mlp '~logger.wandb' logger=csv test=True \
+            trainer.max_epochs=1 +trainer.limit_train_batches=2 \
+            +trainer.limit_val_batches=2 +trainer.limit_test_batches=2 \
+            data.data_dir="$RUNNER_TEMP/data" hydra.run.dir="$RUNNER_TEMP/hydra"
 
       - name: Execute notebooks as the docs build does
         # nbdev_docs runs import/export/show_doc cells; the Pages deploy fails on the

@@ -6,33 +6,19 @@ __all__ = ['logger', 'AutoEncoder']
 # %% ../../nbs/models.autoencoders.ipynb 4
 import torch.nn as nn
 import torch
-from torch.utils.data import DataLoader
-from lightning import LightningModule, Trainer
-from lightning.pytorch.loggers import CSVLogger, TensorBoardLogger
-from lightning.pytorch.tuner.tuning import Tuner
-from lightning.pytorch.callbacks import LearningRateMonitor, ModelCheckpoint
-
-from hydra.utils import instantiate
-from omegaconf import OmegaConf
-from pprint import pprint
 
 from matplotlib import pyplot as plt
-import pandas as pd
-
-from ..image.datasets import ImageDataset
-from .conv import ConvBlock, DeconvBlock
-from ..utils import time_it, get_device
 
 import logging
 import warnings
 
-# %% ../../nbs/models.autoencoders.ipynb 5
+# %% ../../nbs/models.autoencoders.ipynb 6
 logger = logging.getLogger(__name__)
 # logger.setLevel(logging.DEBUG)
 plt.set_loglevel('INFO')
 warnings.filterwarnings("ignore", category=UserWarning, module="matplotlib")
 
-# %% ../../nbs/models.autoencoders.ipynb 22
+# %% ../../nbs/models.autoencoders.ipynb 23
 class AutoEncoder(nn.Module):
     """ A modular autoencoder with configurable encoder and decoder """
     def __init__(self,

@@ -2,46 +2,39 @@ website:
   sidebar:
     contents:
       - index.ipynb
-      - section: Audio
-        contents:
-          - section: Data
-            contents:
-            - audio.datasets.stt.ipynb
-            - audio.datasets.tts.ipynb
-            - data.utils.lhotse.ipynb
-          - section: Embeddings
-            contents:
-            - audio.embeddings.ipynb
-          - section: Utils
-            contents:
-            - audio.utils.ipynb
-      - section: Image
-        contents:
-          - section: Data
-            contents:
-            - image.datasets.ipynb
-          - section: Models
-            contents:
-            - models.autoencoders.ipynb
-            - models.conv.ipynb
-            - models.mlp.ipynb
-      - section: Text
-        contents:
-        - section: Data
-          contents:
-          - text.datasets.ipynb
-          - text.phonemizers.ipynb
-          - text.normalizers.ipynb
-          - text.tokenizers.ipynb
-        - section: Models
-          contents:
-          - models.aligners.ipynb
-          - models.ngram.ipynb
-          - models.lm.ipynb
-          - models.transformer.ipynb
-      - section: Misc
-        contents:
-        - models.core.ipynb
-        - data.core.ipynb
-        - utils.ipynb
-  
+      - audio.datasets.stt.ipynb
+      - audio.datasets.tts.ipynb
+      - audio.embeddings.ipynb
+      - audio.features.ipynb
+      - audio.utils.ipynb
+      - data.core.ipynb
+      - data.lhotse.ipynb
+      - docker.ipynb
+      - image.blip.ipynb
+      - image.clip.ipynb
+      - image.datasets.ipynb
+      - image.med.ipynb
+      - image.vit.ipynb
+      - models.aligners.ipynb
+      - models.attention.ipynb
+      - models.autoencoders.ipynb
+      - models.conv.ipynb
+      - models.core.ipynb
+      - models.diffusion.ipynb
+      - models.lm.ipynb
+      - models.mlp.ipynb
+      - models.ngram.ipynb
+      - models.resnet.ipynb
+      - models.superres.ipynb
+      - models.transformer.ipynb
+      - models.unet.ipynb
+      - modules.ipynb
+      - nbdev.yml
+      - paintings_embeddings.npy
+      - sidebar.yml
+      - styles.css
+      - text.datasets.ipynb
+      - text.normalizers.ipynb
+      - text.phonemizer.ipynb
+      - text.tokenizers.ipynb
+      - utils.ipynb

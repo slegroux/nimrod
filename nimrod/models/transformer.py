@@ -8,34 +8,10 @@ __all__ = ['AttentionHead', 'MultiHeadAttention', 'FeedFoward', 'TransformerBloc
 import torch.nn as nn
 import torch
 import torch.nn.functional as F
-from torch.nn.utils.rnn import pad_sequence
-from torch.optim import SGD
-
-# hf
-import datasets
-
-# data 
-import pandas as pd
-import numpy as np
-
-# ui
-from matplotlib import pyplot as plt
-from tqdm.notebook import tqdm
-
-# python
-from typing import Dict, List, Tuple, Optional, Set
-from collections import Counter, OrderedDict
-from dataclasses import dataclass, asdict
-from plum import dispatch
-from pathlib import Path
 
 # nimrod
-# from nimrod.models.lm import Vocab
-from ..text.tokenizers import CharTokenizer
-from ..text.datasets import SimpleCharDataset
-from ..utils import get_device
 
-# %% ../../nbs/models.transformer.ipynb 10
+# %% ../../nbs/models.transformer.ipynb 11
 class AttentionHead(nn.Module):
     """ self attention head """
     def __init__(self,
@@ -68,7 +44,7 @@ class AttentionHead(nn.Module):
         out = wei @ v # (B, T, T) @ (B, T, hs) -> (B, T, hs)
         return out
 
-# %% ../../nbs/models.transformer.ipynb 13
+# %% ../../nbs/models.transformer.ipynb 14
 class MultiHeadAttention(nn.Module):
     """ multiple heads of self-attention in parallel """
 
@@ -84,7 +60,7 @@ class MultiHeadAttention(nn.Module):
         out = self.dropout(self.proj(out))
         return out
 
-# %% ../../nbs/models.transformer.ipynb 17
+# %% ../../nbs/models.transformer.ipynb 18
 class FeedFoward(nn.Module):
     """ a simple linear layer followed by a non-linearity """
 
@@ -100,7 +76,7 @@ class FeedFoward(nn.Module):
     def forward(self, x):
         return self.net(x)
 
-# %% ../../nbs/models.transformer.ipynb 20
+# %% ../../nbs/models.transformer.ipynb 21
 class TransformerBlock(nn.Module):
     """ Transformer block: communication followed by computation """
 
@@ -119,7 +95,7 @@ class TransformerBlock(nn.Module):
         x = x + self.ffwd(self.ln2(x))
         return x
 
-# %% ../../nbs/models.transformer.ipynb 23
+# %% ../../nbs/models.transformer.ipynb 24
 class GPTLanguageModel(nn.Module):
 
     def __init__(self, vocab_size, embed_dim, block_size, n_head, n_layer, dropout):

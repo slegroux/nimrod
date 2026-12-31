@@ -7,35 +7,16 @@ __all__ = ['logger', 'NNLMConfig', 'NNLM', 'perplexity', 'NNLM_X', 'NNBigram']
 import torch.nn as nn
 import torch
 import torch.nn.functional as F
-from torch.optim import SGD
-from torch.utils.data import DataLoader
 
-import lightning as L
-from lightning import Trainer, LightningModule
-from lightning.pytorch.tuner.tuning import Tuner
-from lightning.pytorch.loggers import CSVLogger
+from dataclasses import dataclass
 
-from matplotlib import pyplot as plt
-# plt.set_loglevel('INFO')
-import pandas as pd
-from tqdm import tqdm
-import pprint
-
-from omegaconf import OmegaConf
-from hydra.utils import instantiate
-
-from typing import List, Optional, Callable, Any
-from dataclasses import dataclass, asdict
-
-from ..text.datasets import CharDataset, Vocab
-from ..utils import get_device
+from ..text.datasets import Vocab
 from .core import Classifier
 
 import logging
 logger = logging.getLogger(__name__)
 
-
-# %% ../../nbs/models.lm.ipynb 17
+# %% ../../nbs/models.lm.ipynb 18
 @dataclass
 class NNLMConfig:
     n_vocab:int = 30
@@ -96,7 +77,7 @@ class NNLM(nn.Module):
             self.train(was_training)
         return(prompt)
 
-# %% ../../nbs/models.lm.ipynb 43
+# %% ../../nbs/models.lm.ipynb 44
 def perplexity(
         logits:torch.Tensor, # (N, n_vocab) unnormalized scores
         targets:torch.Tensor, # (N,) target token ids
@@ -107,36 +88,11 @@ def perplexity(
     return torch.exp(ce)
 
 class NNLM_X(Classifier):
-    def __init__(
-            self,
-            nnet: NNLM,
-            num_classes:int,
-            optimizer: torch.optim.Optimizer,
-            scheduler: Optional[Callable[...,Any]]=None,
-            ):
-
-        logger.info("NNLM_X: Init")
-        super().__init__(
-            nnet=nnet,
-            num_classes=num_classes,
-            optimizer=optimizer,
-            scheduler=scheduler,
-            )
-        self.save_hyperparameters(logger=False, ignore=['nnet'])
-        # required attribute for lr finder
-        self.lr = optimizer.keywords.get('lr')
-        self.nnet = nnet
-
-    def forward(self, x:torch.Tensor)->torch.Tensor:
-        return self.nnet(x)
+    "`Classifier` for an `NNLM`: predicts the token following each context"
 
     def _step(self, batch, batch_idx):
         x, y = batch
-        y = y[:, -1]
-        y_hat = self.forward(x)
-        loss = self.loss(y_hat, y)
-        preds = y_hat.argmax(dim=1)
-        return loss, preds, y
+        return super()._step((x, y[:, -1]), batch_idx) # last token is the target
 
     def on_validation_epoch_end(self) -> None:
         # perplexity = exp(epoch-mean cross-entropy); val_loss already tracks mean CE
@@ -147,16 +103,10 @@ class NNLM_X(Classifier):
         super().on_test_epoch_end()
         self.log("test/perplexity", torch.exp(self.test_loss.compute()), prog_bar=True, sync_dist=True)
 
-    def predict_step(self, batch, batch_idx, dataloader_idx=0):
-        x, y = batch
-        y = y[:, -1]  # Get the last token as target
-        y_hat = self.forward(x)
-        return y_hat.argmax(dim=1)
-
     def sample(self, prompt:str, vocab:Vocab, max_new_tokens:int=50, temperature:float=1.0):
         return self.nnet.sample(prompt, vocab, max_new_tokens, temperature)
 
-# %% ../../nbs/models.lm.ipynb 68
+# %% ../../nbs/models.lm.ipynb 69
 class NNBigram(nn.Module):
     def __init__(self, vocab_size:int) -> None:
         super().__init__()

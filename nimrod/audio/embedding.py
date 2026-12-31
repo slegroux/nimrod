@@ -5,30 +5,22 @@ __all__ = ['EncoDec', 'EncoDecConfig', 'EncoDecExtractor']
 
 # %% ../../nbs/audio.embeddings.ipynb 6
 # from encodec import EncodecModel
-# from encodec.utils import convert_audio
 
 import torchaudio
 import torch
 
 from lhotse.features import FeatureExtractor
-from lhotse.utils import compute_num_frames, Seconds
-from lhotse import CutSet, Fbank
+from lhotse.utils import compute_num_frames
 
-from matplotlib import pyplot as plt
-import IPython.display as ipd
 import numpy as np
 
-from dataclasses import asdict, dataclass
-from typing import Any, Dict, List, Optional, Pattern, Union
+from dataclasses import dataclass
+from typing import Union
 from plum import dispatch
 
-from .utils import plot_waveform
-from ..utils import get_device
-
-from datasets import load_dataset, Audio
 from transformers import EncodecModel, AutoProcessor
 
-# %% ../../nbs/audio.embeddings.ipynb 8
+# %% ../../nbs/audio.embeddings.ipynb 9
 class EncoDec():
     """EnCodec (transformers) wrapper: waveform <-> discrete codes at 24 kHz, 6 kbps (8 codebooks). `decode` assumes chunk_length=None (24 kHz model only)."""
     def __init__(self, device:str='cpu'):
@@ -76,7 +68,7 @@ class EncoDec():
         return self._device
 
 
-# %% ../../nbs/audio.embeddings.ipynb 14
+# %% ../../nbs/audio.embeddings.ipynb 15
 # https://lhotse.readthedocs.io/en/v0.6_ba/features.html#creating-custom-feature-extractor
 @dataclass
 class EncoDecConfig:

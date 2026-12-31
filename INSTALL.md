@@ -14,8 +14,8 @@ working dev/recipe environment — use this file for that.
 micromamba env create -f .devcontainer/environment-macos.yml   # creates env "nimrod"
 micromamba activate nimrod
 
-# 2. install the library + its Python deps (editable)
-pip install -e .
+# 2. install the library + its core Python deps (editable)
+pip install -e .              # add extras as needed: pip install -e ".[audio]" (audio, diffusion, image, tracking, all)
 
 # 3. (optional) dev tooling: nbdev toolchain, pytest, jupyterlab, pre-commit
 pip install -e ".[dev]"
@@ -55,11 +55,8 @@ Two pins worth understanding:
 - **`numpy` is unpinned now.** The old `numpy<2` pin only existed because torch
   2.3 was built against NumPy 1.x; torch 2.9 is NumPy-2 safe, and no code uses
   a NumPy-2-removed alias.
-- **`transformers` stays `<5`.** This is *not* a torch constraint — it's because
-  `nimrod/image/med.py` vendors Salesforce BLIP and imports transformers
-  internals (`transformers.file_utils`, `apply_chunking_to_forward`) that newer
-  releases removed. (Heads-up: `med.py` already fails to import on transformers
-  4.57.x, so BLIP image-captioning needs a separate refactor regardless.)
+- **`transformers` stays `<5`.** This is *not* a torch constraint: `nimrod/image/med.py`
+  vendors Salesforce BLIP, which uses transformers internals that 5.x removed.
 
 > **torchtext was removed.** It was archived at 0.18.0 (torch-2.3-only) and was
 > what forced the entire old pin cascade — but the code never actually used it
@@ -82,8 +79,8 @@ cu12x index on the Spark — those link `libcudart.so.12`, which it doesn't have
 
 ## Tiers
 
-`pip install -e .` (step 2) already installs the deps for these tiers — the
-extra work below is only the **native** (non-pip) pieces.
+The core install (step 2) covers the image and text recipes. Other tiers need an
+extra (`pip install -e ".[audio]"`) and sometimes the **native** (non-pip) pieces below.
 
 ### Core — image recipes
 No extra native deps. After the TL;DR you can run, e.g.:
@@ -93,8 +90,8 @@ python train.py experiment=mnist_mlp trainer.max_epochs=5
 ```
 
 ### Audio / speech recipes
-The Python deps (`torchaudio`, `lhotse`, `encodec`, `librosa`) come from
-`pip install -e .`. The native codecs (`ffmpeg`, `libsndfile`) are already in
+The Python deps (`lhotse`, `encodec`, `librosa`) come from
+`pip install -e ".[audio]"`. The native codecs (`ffmpeg`, `libsndfile`) are already in
 `environment-macos.yml`, so no extra step is needed for most audio recipes.
 
 `phonemizer` (TTS / text normalization) additionally needs the **espeak**
@@ -130,8 +127,8 @@ print('torch', torch.__version__, '| numpy', __import__('numpy').__version__)"
 # audio (optional)
 python -c "import torchaudio, lhotse, encodec; print('audio ok')"
 
-# fast test suite
-make test     # == pytest -k "not slow"
+# notebook tests (same skip list as CI; needs the dev extra)
+make test
 ```
 
 Expected: `torch 2.9.1` (or `2.9.1+cu130` on a Linux GPU box).

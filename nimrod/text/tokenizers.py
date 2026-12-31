@@ -5,36 +5,14 @@ __all__ = ['CharTokenizer']
 
 # %% ../../nbs/text.tokenizers.ipynb 4
 # torch
-import torch.nn as nn
 import torch
-import torch.nn.functional as F
-from torch.nn.utils.rnn import pad_sequence
-from torch.optim import SGD
-
-# hf
-import datasets
-from transformers import AutoTokenizer, DataCollatorForLanguageModeling
-
-# data 
-import pandas as pd
-import numpy as np
-
-# ui
-from matplotlib import pyplot as plt
-from tqdm.notebook import tqdm
 
 # python
-from typing import Dict, List, Tuple, Optional, Set, Iterable
-from collections import Counter, OrderedDict
-from dataclasses import dataclass, asdict
-from plum import dispatch
-from pathlib import Path
+from typing import List
 
 # nimrod
-# from nimrod.models.lm import Vocab
 
-
-# %% ../../nbs/text.tokenizers.ipynb 7
+# %% ../../nbs/text.tokenizers.ipynb 8
 class CharTokenizer:
     def __init__(self, vocabulary:List[str]):
         self.ctoi = {char: tok_id for tok_id, char in enumerate(vocabulary)}
